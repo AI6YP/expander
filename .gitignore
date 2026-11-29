@@ -1,0 +1,10 @@
+*backups*
+*.lck
+node_modules
+package-lock.json
+ref
+sw/*.bin
+sw/*.elf
+sw/*.hex
+sw/*.lst
+sw/*.map

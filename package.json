@@ -1,0 +1,32 @@
+{
+  "name": "expander",
+  "version": "0.1.0",
+  "description": "Port expander on on RISCV microcontroller",
+  "homepage": "https://github.com/AI6YP/expander#readme",
+  "bugs": {
+    "url": "https://github.com/AI6YP/expander/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AI6YP/expander.git"
+  },
+  "license": "ISC",
+  "author": "",
+  "type": "module",
+  "bin": {
+    "wch": "./bin/wch.js"
+  },
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./node": "./lib/node.js",
+    "./wchlink": "./lib/wchlink.js",
+    "./uart": "./lib/uart.js"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "usb": "^2.19.2"
+  }
+}
