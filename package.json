@@ -10,7 +10,7 @@
     "type": "git",
     "url": "git+https://github.com/AI6YP/expander.git"
   },
-  "license": "ISC",
+  "license": "MIT",
   "author": "",
   "type": "module",
   "bin": {
