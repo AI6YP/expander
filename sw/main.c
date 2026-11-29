@@ -3,7 +3,7 @@
 // RF discipline (chip lives inside sensitive RF): 1.5 MHz / no PLL, sleep in __WFI
 // and wake only on RXNE, 2 MHz output slew, drive only pins that actually change.
 
-#include "ch32fun.h"
+#include "ch32v00x.h"
 #include <stdint.h>
 
 // Set to 1 to cycle all 16 segment outputs (2 x 7+dot) for hardware check;
@@ -119,7 +119,8 @@ void USART1_IRQHandler(void) {
 
 // --- setup -------------------------------------------------------------------
 static void gpio_init(void) {
-  funGpioInitAll();
+  RCC->APB2PCENR |= RCC_APB2Periph_AFIO | RCC_APB2Periph_GPIOA
+                  | RCC_APB2Periph_GPIOC | RCC_APB2Periph_GPIOD;
 
   // 16 panel outputs: push-pull 10 MHz, start high (common-anode: 1 = LED off).
   // Note: CH32V002 does not implement MODE=0b10 (2 MHz); use 0b01 (10 MHz).
@@ -136,16 +137,17 @@ static void gpio_init(void) {
   out_shadow = 0xFFFFu;
 
 #if !TEST_MODE
-  // PD0 = USART1 TX (chain out): AF push-pull.
-  funPinMode(PD0, GPIO_Speed_10MHz | GPIO_CNF_OUT_PP_AF);
-  // PD1 = USART1 RX (chain in): input, pull-up so the idle line reads high.
-  funPinMode(PD1, GPIO_CNF_IN_PUPD); funDigitalWrite(PD1, 1);
+  // PD0 = USART1 TX (chain out): 10 MHz AF push-pull (0x9).
+  // PD1 = USART1 RX (chain in): input with pull-up (0x8, ODR1=1) so idle reads high.
+  GPIOD->BSHR = 1u << 1;
+  GPIOD->CFGLR = (GPIOD->CFGLR & ~0x000000FFu)
+               | (GPIO_CFGLR_IN_PUPD << 4) | GPIO_CFGLR_OUT_10Mhz_AF_PP;
 #endif
 }
 
 #if !TEST_MODE
 static void usart_rx_init(void) {
-  // AFIO clock is already enabled by funGpioInitAll(); add the USART1 clock.
+  // AFIO clock is already enabled in gpio_init(); add the USART1 clock.
   RCC->APB2PCENR |= RCC_APB2Periph_USART1;
 
 #ifdef CH32V00x
@@ -157,7 +159,7 @@ static void usart_rx_init(void) {
 #endif
 
   // 8N1, BRR = Fclk/baud (= 312 @ 1.5 MHz/4800 -> 4808 baud, +0.16%).
-  USART1->BRR = (FUNCONF_SYSTEM_CORE_CLOCK / 16) / BAUD;
+  USART1->BRR = (SYSCLK_HZ / 16) / BAUD;
   USART1->CTLR1 = USART_CTLR1_TE | USART_CTLR1_RE
                 | USART_CTLR1_RXNEIE | USART_CTLR1_IDLEIE | USART_CTLR1_UE;
 

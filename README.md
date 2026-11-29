@@ -3,7 +3,7 @@
 Daisy-chainable 16-port UART-to-GPIO expander on WCH RISC-V microcontrollers (**CH32V002** / **CH32V003**), designed for the **99LED** 2×(7-segment + dot) common-anode display module.
 
 Includes:
-- **`sw/`** — CH32V002/CH32V003 firmware (ch32fun), daisy-chain UART expander + segment test mode
+- **`sw/`** — Zero-dependency CH32V002/CH32V003 firmware, daisy-chain UART expander + segment test mode
 - **`lib/`** — Universal (Browser + Node.js) WebUSB WCH-LinkE programmer and UART/99LED encoder API
 - **`bin/wch.js`** — Node.js CLI for flashing, unbricking, and driving chained boards via WCH-LinkE
 - **`examples/watch.js`** — Node.js `HH:MM:SS` digital clock example for chained 99LED boards
@@ -36,7 +36,7 @@ Each board consumes 2 bytes (`b0`, `b1`) mapped directly to hardware GPIO ports:
 - **Right digit**: `a=11 (PD3)`, `b=10 (PD2)`, `c=4 (PC4)`, `d=2 (PC2)`, `e=1 (PC1)`, `f=7 (PC7)`, `g=6 (PC6)`, `dp=5 (PC5)`
 
 > **CH32V002 silicon notes**
-> - Flash latency: `FLASH_ACTLR_LATENCY_1` is required above 15 MHz (`FUNCONF_SYSTEM_CORE_CLOCK 24000000` in `sw/funconfig.h`).
+> - Flash latency: `FLASH_ACTLR_LATENCY_1` is required above 15 MHz (`SYSCLK_HZ = 24000000` in `sw/ch32v00x.h`).
 > - GPIO speed: `GPIO_Speed_2MHz` (`MODE=0b10`) is not implemented on CH32V002; use `GPIO_Speed_10MHz` (`MODE=0b01`) or `50MHz` (`MODE=0b11`).
 > - `PD7` is `NRST` by default; configure NRST as GPIO once (`wch flash -D ...` or `wch nrst-gpio`) so `PD7` drives segment `g` of the left digit without resetting the MCU.
 
@@ -73,16 +73,16 @@ npm install
 
 ### Build & Flash Firmware (`sw/`)
 
-Requires `riscv64-unknown-elf-gcc` and `ch32fun` (see `sw/Makefile`).
+Requires only `riscv64-unknown-elf-gcc` (zero external SDK dependencies).
 
 ```sh
 # Build & flash normal daisy-chain UART expander mode (TEST_MODE=0)
-make -C sw clean && make -C sw main.bin EXTRA_CFLAGS=-DTEST_MODE=0
+make -C sw clean && make -C sw build TEST_MODE=0
 ./bin/wch.js unbrick
 ./bin/wch.js flash -D sw/main.bin
 
 # Build & flash segment test mode (TEST_MODE=1, walks 1 segment ON at a time)
-make -C sw clean && make -C sw flash EXTRA_CFLAGS=-DTEST_MODE=1
+make -C sw clean && make -C sw flash TEST_MODE=1
 ```
 
 > Because `PD1` is shared between `SWIO` and `USART1 RX` (and UART mode runs at 1.5 MHz), run `./bin/wch.js unbrick` before reflashing a board running UART mode.
@@ -177,3 +177,9 @@ await serial.close();
 
 - **Over I2C**: https://github.com/AI6YP/XAPOH/tree/trunk/sw-v3/expander
 - **Over UART**: https://github.com/AI6YP/XAPOH/tree/trunk/sw-v4
+
+---
+
+## Credits
+
+Heavily influenced by [**ch32fun**](https://github.com/cnlohr/ch32fun) (CNLohr et al.) — used as reference for both the bare-metal CH32V002/CH32V003 startup/MMIO setup (`sw/`) and the WCH-LinkE programming protocol (`lib/wchlink.js`).
